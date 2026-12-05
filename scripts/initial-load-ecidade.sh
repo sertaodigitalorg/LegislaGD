@@ -21,19 +21,19 @@ if [ -f docker/ecidade_base.sql.gz ]; then
   gunzip -kf docker/ecidade_base.sql.gz
 fi
 
-cp -arf .env.example .env
-cp -arf libs/db_conn.php.dist libs/db_conn.php
+cp -af .env.example .env
+cp -af libs/db_conn.php.dist libs/db_conn.php
 
 if [ -f config/ecidade_config.php.dist ] && [ ! -f config/ecidade_config.php ]; then
-  cp -arf config/ecidade_config.php.dist config/ecidade_config.php
+  cp -af config/ecidade_config.php.dist config/ecidade_config.php
 fi
 
 if [ -f config/application.default.php ] && [ ! -f config/application.php ]; then
-  cp -arf config/application.default.php config/application.php
+  cp -af config/application.default.php config/application.php
 fi
 
 if [ -f config/require_extensions.xml.dist ] && [ ! -f config/require_extensions.xml ]; then
-  cp -arf config/require_extensions.xml.dist config/require_extensions.xml
+  cp -af config/require_extensions.xml.dist config/require_extensions.xml
 fi
 
 sed -i "s/DB_HOST=.*/DB_HOST=${DB_HOST}/g" .env
