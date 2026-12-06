@@ -31,7 +31,7 @@ cp -af .env.example .env
 cp -af libs/db_conn.php.dist libs/db_conn.php
 
 if [ -f libs/db_acessa.php.dist ]; then
-  cp -arf libs/db_acessa.php.dist libs/db_acessa.php
+  cp -af libs/db_acessa.php.dist libs/db_acessa.php
 fi
 
 if [ -f config/ecidade_config.php.dist ] && [ ! -f config/ecidade_config.php ]; then
@@ -95,13 +95,16 @@ PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
   -d "${DB_DATABASE}" \
   -f /tmp/ecidade_pos.pg16.sql
 
-DB_USERNAME_SQL=$(printf '%s' "${DB_USERNAME}" | sed 's/"/""/g')
 PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
   -U "${ECIDADE_SCHEMA_OWNER_USER}" \
   -h "${DB_HOST}" \
   -p "${DB_PORT}" \
   -d "${DB_DATABASE}" \
-  -c "ALTER ROLE \"${DB_USERNAME_SQL}\" SET client_encoding TO 'LATIN1';"
+  -v app_role="${DB_USERNAME}" \
+  -v app_db="${DB_DATABASE}" \
+  -f - <<'SQL'
+ALTER ROLE :"app_role" IN DATABASE :"app_db" SET client_encoding TO 'LATIN1';
+SQL
 
 export COMPOSER_HOME="${COMPOSER_HOME:-/tmp/composer-home}"
 export COMPOSER_CACHE_DIR="${COMPOSER_CACHE_DIR:-/tmp/composer-cache}"
@@ -113,10 +116,6 @@ ln -sf /usr/bin/php5.6 "${COMPOSER_RUNTIME_BIN}/php5.6"
 ln -sf /usr/bin/which "${COMPOSER_RUNTIME_BIN}/which"
 if command -v git >/dev/null 2>&1; then
   ln -sf "$(command -v git)" "${COMPOSER_RUNTIME_BIN}/git"
-fi
-
-if [ -d vendor/composer ]; then
-  find vendor/composer -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
 fi
 
 COMPOSER_ORIGINAL_PATH="${PATH}"
