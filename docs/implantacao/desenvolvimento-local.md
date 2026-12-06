@@ -155,11 +155,11 @@ make dev-install
 Esse comando:
 
 - cria `.env` a partir de `.env.example`, quando necessario;
-- define valores locais para `CHATWOOT_OIDC_CLIENT_SECRET` e `CHATWOOT_SSO_PASSWORD` se estiverem vazios;
+- define valores locais para `CHATWOOT_OIDC_CLIENT_SECRET`, `CHATWOOT_SSO_PASSWORD` e `ECIDADE_OIDC_CLIENT_SECRET` se estiverem vazios;
 - sobe a plataforma integrada;
 - aplica migrations/esquemas dos modulos;
 - garante usuarios administrativos locais do SAPL-SD;
-- cria/atualiza clients, roles e usuarios locais do Keycloak;
+- cria/atualiza clients, roles e usuarios locais do Keycloak, incluindo o client `ecidade`;
 - carrega fixtures estruturais do SIGI-SD;
 - cria/atualiza o usuario local do Chatwoot usado pelo SSO LegislaGD;
 - recria a carga inicial do PortalModelo-SD via buildout;
@@ -206,7 +206,7 @@ CHATWOOT_DB_USER=chatwoot
 CHATWOOT_DB_PASSWORD=chatwoot_dev_password
 ECIDADE_DB_NAME=ecidade
 ECIDADE_DB_USER=dbseller
-ECIDADE_DB_PASSWORD=dbseller
+ECIDADE_DB_PASSWORD=change_me
 ```
 
 Os bancos dos composes originais dos modulos nao devem ser usados pela plataforma integrada. SAPL-SD, SIGI-SD, Chatwoot e e-Cidade-SD apontam para `legislagd-postgres` quando sobem pelo LegislaGD; os repositorios ainda podem rodar isolados com seus composes proprios.
@@ -255,7 +255,7 @@ Enderecos principais:
 
 | Modulo | URL |
 | --- | --- |
-| LegislaGD / Traefik | `http://legislagd.localhost` |
+| LegislaGD central | `http://legislagd.localhost` |
 | Dashboard Traefik | `http://proxy.legislagd.localhost` |
 | Keycloak | `http://id.legislagd.localhost` |
 | PortalModelo-SD | `http://portal.legislagd.localhost` |
@@ -304,6 +304,18 @@ criacao Just-In-Time em uma conta especifica ou ajuste `CHATWOOT_SSO_EMAIL` para
 um usuario Chatwoot ja existente. Defina tambem `CHATWOOT_OIDC_CLIENT_SECRET`
 e `CHATWOOT_SSO_PASSWORD` no ambiente local antes de provisionar o Keycloak.
 
+Usuario de teste local para o piloto e-Cidade-SD:
+
+| Usuario | Senha | E-mail | Role |
+| --- | --- | --- | --- |
+| `dbseller` | `ecidade_dev_password` | `dbseller@legislagd.localhost` | `ecidade.admin` |
+
+O SSO do e-Cidade-SD fica em `extension/package/Legislagdsso` dentro do fork
+e-Cidade-SD. Ele preserva o login local e adiciona o botao `Entrar com
+LegislaGD` por `modification` no template de login. O callback cria a sessao
+legada `DB_*` somente apos validar token OIDC, role macro `ecidade.*`, usuario
+local ativo e departamento existente.
+
 Variaveis principais:
 
 ```bash
@@ -321,9 +333,26 @@ CHATWOOT_OIDC_CLIENT_ID=chatwoot
 CHATWOOT_OIDC_CLIENT_SECRET=
 CHATWOOT_OIDC_ISSUER=http://id.legislagd.localhost/realms/legislagd
 CHATWOOT_SSO_PASSWORD=
+ECIDADE_OIDC_ENABLED=false
+ECIDADE_OIDC_CLIENT_ID=ecidade
+ECIDADE_OIDC_CLIENT_SECRET=
+ECIDADE_OIDC_ISSUER=http://id.legislagd.localhost/realms/legislagd
+ECIDADE_OIDC_REDIRECT_URI=http://ecidade.legislagd.localhost/extension/legislagdsso/auth/callback
+ECIDADE_OIDC_ALLOW_EMAIL_LINK=false
+ECIDADE_OIDC_ALLOW_LOGIN_LINK=false
+ECIDADE_SSO_PASSWORD=
 ```
 
 Essas senhas sao padroes de desenvolvimento. Em homologacao e producao, devem ser substituidas por secrets ou variaveis fora do Git.
+
+O SSO do e-Cidade fica desativado por padrao. Ative `ECIDADE_OIDC_ENABLED=true`
+no `.env` apenas quando o checkout de `e-Cidade-SD` incluir o pacote
+`Legislagdsso`. A rotina `make prepare-dev-env` usa OpenSSL para preencher a
+senha local e o segredo do cliente quando estiverem vazios. Se o ambiente ja
+usava a senha de teste antiga, limpe o valor no `.env` e rode
+`make provision-keycloak-dev-users` para atualizar a conta de teste. Para testar
+o primeiro acesso com uma conta legada, habilite explicitamente apenas a opcao
+de vinculo necessaria em uma base local descartavel.
 
 Comandos:
 
@@ -378,11 +407,11 @@ scripts/test-wsl-stack.sh
 
 `make logs` exige um modulo porque acompanha logs em modo continuo.
 
-O script `scripts/test-wsl-stack.sh` deve ser executado dentro do WSL Ubuntu depois de `make up`; ele consulta as URLs via Traefik, lista containers PostgreSQL ativos e mostra as branches locais dos modulos.
+O script `scripts/test-wsl-stack.sh` deve ser executado dentro do WSL Ubuntu depois de `make up`; ele consulta as URLs via Traefik, lista containers PostgreSQL ativos e mostra as branches locais dos modulos. Para uma auditoria rapida de status, titulo e primeiro `h1` das telas principais, use `scripts/audit-ui-stack.sh`.
 
 ## Traefik central
 
-O compose `infrastructure/compose/docker-compose.proxy.yml` cria a rede Docker `legislagd` e sobe um Traefik unico para a plataforma. Os overrides em `infrastructure/compose/overrides/` conectam os modulos a essa rede e adicionam labels de roteamento.
+O compose `infrastructure/compose/docker-compose.proxy.yml` cria a rede Docker `legislagd`, sobe um Traefik unico para a plataforma e publica o painel operacional estatico em `http://legislagd.localhost`. O dashboard tecnico do Traefik fica separado em `http://proxy.legislagd.localhost`. Os overrides em `infrastructure/compose/overrides/` conectam os modulos a essa rede e adicionam labels de roteamento.
 
 O Traefik tambem recebe o alias Docker `id.legislagd.localhost` nessa rede. Isso permite que containers como o SAPL-SD acessem o issuer OIDC pelo mesmo host usado no navegador.
 
