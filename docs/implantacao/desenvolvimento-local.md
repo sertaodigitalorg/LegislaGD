@@ -206,7 +206,7 @@ CHATWOOT_DB_USER=chatwoot
 CHATWOOT_DB_PASSWORD=chatwoot_dev_password
 ECIDADE_DB_NAME=ecidade
 ECIDADE_DB_USER=dbseller
-ECIDADE_DB_PASSWORD=dbseller
+ECIDADE_DB_PASSWORD=change_me
 ```
 
 Os bancos dos composes originais dos modulos nao devem ser usados pela plataforma integrada. SAPL-SD, SIGI-SD, Chatwoot e e-Cidade-SD apontam para `legislagd-postgres` quando sobem pelo LegislaGD; os repositorios ainda podem rodar isolados com seus composes proprios.
@@ -333,16 +333,26 @@ CHATWOOT_OIDC_CLIENT_ID=chatwoot
 CHATWOOT_OIDC_CLIENT_SECRET=
 CHATWOOT_OIDC_ISSUER=http://id.legislagd.localhost/realms/legislagd
 CHATWOOT_SSO_PASSWORD=
-ECIDADE_OIDC_ENABLED=true
+ECIDADE_OIDC_ENABLED=false
 ECIDADE_OIDC_CLIENT_ID=ecidade
 ECIDADE_OIDC_CLIENT_SECRET=
 ECIDADE_OIDC_ISSUER=http://id.legislagd.localhost/realms/legislagd
 ECIDADE_OIDC_REDIRECT_URI=http://ecidade.legislagd.localhost/extension/legislagdsso/auth/callback
-ECIDADE_OIDC_ALLOW_EMAIL_LINK=true
-ECIDADE_OIDC_ALLOW_LOGIN_LINK=true
+ECIDADE_OIDC_ALLOW_EMAIL_LINK=false
+ECIDADE_OIDC_ALLOW_LOGIN_LINK=false
+ECIDADE_SSO_PASSWORD=
 ```
 
 Essas senhas sao padroes de desenvolvimento. Em homologacao e producao, devem ser substituidas por secrets ou variaveis fora do Git.
+
+O SSO do e-Cidade fica desativado por padrao. Ative `ECIDADE_OIDC_ENABLED=true`
+no `.env` apenas quando o checkout de `e-Cidade-SD` incluir o pacote
+`Legislagdsso`. A rotina `make prepare-dev-env` usa OpenSSL para preencher a
+senha local e o segredo do cliente quando estiverem vazios. Se o ambiente ja
+usava a senha de teste antiga, limpe o valor no `.env` e rode
+`make provision-keycloak-dev-users` para atualizar a conta de teste. Para testar
+o primeiro acesso com uma conta legada, habilite explicitamente apenas a opcao
+de vinculo necessaria em uma base local descartavel.
 
 Comandos:
 

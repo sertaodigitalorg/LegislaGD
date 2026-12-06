@@ -31,8 +31,11 @@ LEGISLAGD_SIGI_SD_CHAT_URL="${LEGISLAGD_SIGI_SD_CHAT_URL:-http://chat.sigi.legis
 ECIDADE_OIDC_CLIENT_ID="${ECIDADE_OIDC_CLIENT_ID:-ecidade}"
 ECIDADE_OIDC_CLIENT_SECRET="${ECIDADE_OIDC_CLIENT_SECRET:-}"
 ECIDADE_SD_URL="${ECIDADE_SD_URL:-http://ecidade.legislagd.localhost}"
+ECIDADE_OIDC_REDIRECT_URI="${ECIDADE_OIDC_REDIRECT_URI:-${ECIDADE_SD_URL}/extension/legislagdsso/auth/callback}"
 ECIDADE_SSO_USER="${ECIDADE_SSO_USER:-dbseller}"
-ECIDADE_SSO_PASSWORD="${ECIDADE_SSO_PASSWORD:-ecidade_dev_password}"
+if [ "${ECIDADE_OIDC_ENABLED:-false}" = true ]; then
+  : "${ECIDADE_SSO_PASSWORD:?Execute scripts/ensure-dev-env.sh e carregue o .env local}"
+fi
 ECIDADE_SSO_EMAIL="${ECIDADE_SSO_EMAIL:-dbseller@legislagd.localhost}"
 
 kc() {
@@ -159,7 +162,7 @@ ensure_roles_token_claims() {
     kc update "client-scopes/$scope_id/protocol-mappers/models/$client_roles_mapper_id" \
       -r "$KEYCLOAK_REALM" \
       -s 'config."user.attribute"=foo' \
-      -s 'config."claim.name"=resource_access.${client_id}.roles' \
+      -s "config.\"claim.name\"=resource_access.\${client_id}.roles" \
       -s 'config."jsonType.label"=String' \
       -s 'config."multivalued"=true' \
       -s 'config."id.token.claim"=true' \
@@ -337,52 +340,54 @@ echo "Garantindo usuarios do SIGI..."
 ensure_realm_user "$SIGI_ADMIN_USER" "$SIGI_ADMIN_PASSWORD" "$SIGI_ADMIN_EMAIL" Administrador SIGI legislagd.user sigi.admin
 ensure_realm_user "$SIGI_ATENDENTE_USER" "$SIGI_ATENDENTE_PASSWORD" "$SIGI_ATENDENTE_EMAIL" Atendente SIGI legislagd.user sigi.atendente
 
-if [ -z "$ECIDADE_OIDC_CLIENT_SECRET" ]; then
-  echo "ECIDADE_OIDC_CLIENT_SECRET deve ser definido no ambiente local." >&2
-  exit 1
-fi
-
-ECIDADE_CLIENT_ID="$(client_internal_id "$ECIDADE_OIDC_CLIENT_ID")"
-
-if [ -z "$ECIDADE_CLIENT_ID" ]; then
-  echo "Criando client OIDC $ECIDADE_OIDC_CLIENT_ID..."
-  kc create clients \
-    -r "$KEYCLOAK_REALM" \
-    -s "clientId=$ECIDADE_OIDC_CLIENT_ID" \
-    -s name=e-Cidade-SD \
-    -s enabled=true \
-    -s protocol=openid-connect \
-    -s publicClient=false \
-    -s "secret=$ECIDADE_OIDC_CLIENT_SECRET" \
-    -s standardFlowEnabled=true \
-    -s directAccessGrantsEnabled=false \
-    -s serviceAccountsEnabled=false \
-    -s "redirectUris=[\"$ECIDADE_SD_URL/*\"]" \
-    -s "webOrigins=[\"$ECIDADE_SD_URL\"]" \
-    -s 'attributes."pkce.code.challenge.method"=S256' >/dev/null
+if [ "${ECIDADE_OIDC_ENABLED:-false}" = true ]; then
+  if [ -z "$ECIDADE_OIDC_CLIENT_SECRET" ]; then
+    echo "ECIDADE_OIDC_CLIENT_SECRET deve ser definido no ambiente local." >&2
+    exit 1
+  fi
 
   ECIDADE_CLIENT_ID="$(client_internal_id "$ECIDADE_OIDC_CLIENT_ID")"
-else
-  echo "Atualizando client OIDC $ECIDADE_OIDC_CLIENT_ID como confidencial..."
-  kc update "clients/$ECIDADE_CLIENT_ID" \
-    -r "$KEYCLOAK_REALM" \
-    -s enabled=true \
-    -s protocol=openid-connect \
-    -s publicClient=false \
-    -s "secret=$ECIDADE_OIDC_CLIENT_SECRET" \
-    -s standardFlowEnabled=true \
-    -s directAccessGrantsEnabled=false \
-    -s serviceAccountsEnabled=false \
-    -s "redirectUris=[\"$ECIDADE_SD_URL/*\"]" \
-    -s "webOrigins=[\"$ECIDADE_SD_URL\"]" \
-    -s 'attributes."pkce.code.challenge.method"=S256' >/dev/null
+
+  if [ -z "$ECIDADE_CLIENT_ID" ]; then
+    echo "Criando client OIDC $ECIDADE_OIDC_CLIENT_ID..."
+    kc create clients \
+      -r "$KEYCLOAK_REALM" \
+      -s "clientId=$ECIDADE_OIDC_CLIENT_ID" \
+      -s name=e-Cidade-SD \
+      -s enabled=true \
+      -s protocol=openid-connect \
+      -s publicClient=false \
+      -s "secret=$ECIDADE_OIDC_CLIENT_SECRET" \
+      -s standardFlowEnabled=true \
+      -s directAccessGrantsEnabled=false \
+      -s serviceAccountsEnabled=false \
+      -s "redirectUris=[\"$ECIDADE_OIDC_REDIRECT_URI\"]" \
+      -s "webOrigins=[\"$ECIDADE_SD_URL\"]" \
+      -s 'attributes."pkce.code.challenge.method"=S256' >/dev/null
+
+    ECIDADE_CLIENT_ID="$(client_internal_id "$ECIDADE_OIDC_CLIENT_ID")"
+  else
+    echo "Atualizando client OIDC $ECIDADE_OIDC_CLIENT_ID como confidencial..."
+    kc update "clients/$ECIDADE_CLIENT_ID" \
+      -r "$KEYCLOAK_REALM" \
+      -s enabled=true \
+      -s protocol=openid-connect \
+      -s publicClient=false \
+      -s "secret=$ECIDADE_OIDC_CLIENT_SECRET" \
+      -s standardFlowEnabled=true \
+      -s directAccessGrantsEnabled=false \
+      -s serviceAccountsEnabled=false \
+      -s "redirectUris=[\"$ECIDADE_OIDC_REDIRECT_URI\"]" \
+      -s "webOrigins=[\"$ECIDADE_SD_URL\"]" \
+      -s 'attributes."pkce.code.challenge.method"=S256' >/dev/null
+  fi
+
+  echo "Garantindo client scope roles no client $ECIDADE_OIDC_CLIENT_ID..."
+  ensure_default_client_scope "$ECIDADE_CLIENT_ID" roles
+
+  echo "Garantindo usuario do e-Cidade..."
+  ensure_realm_user "$ECIDADE_SSO_USER" "$ECIDADE_SSO_PASSWORD" "$ECIDADE_SSO_EMAIL" Usuario e-Cidade legislagd.user ecidade.admin
 fi
-
-echo "Garantindo client scope roles no client $ECIDADE_OIDC_CLIENT_ID..."
-ensure_default_client_scope "$ECIDADE_CLIENT_ID" roles
-
-echo "Garantindo usuario do e-Cidade..."
-ensure_realm_user "$ECIDADE_SSO_USER" "$ECIDADE_SSO_PASSWORD" "$ECIDADE_SSO_EMAIL" Usuario e-Cidade legislagd.user ecidade.admin
 
 if [ -z "$CHATWOOT_OIDC_CLIENT_SECRET" ]; then
   echo "CHATWOOT_OIDC_CLIENT_SECRET deve ser definido no ambiente local." >&2

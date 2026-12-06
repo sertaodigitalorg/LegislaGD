@@ -12,6 +12,13 @@ export PATH="${PATH:-/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bi
 : "${DB_PASSWORD:?DB_PASSWORD is required}"
 : "${ECIDADE_SCHEMA_OWNER_USER:=ecidade}"
 : "${ECIDADE_SCHEMA_OWNER_PASSWORD:=ecidade}"
+ecidade_oidc_enabled="${ECIDADE_OIDC_ENABLED:-false}"
+oidc_schema='extension/package/Legislagdsso/database/001_create_oidc_identity.sql'
+
+if [ "$ecidade_oidc_enabled" = true ] && [ ! -r "$oidc_schema" ]; then
+  echo 'SSO do e-Cidade requer o pacote Legislagdsso no repositorio e-Cidade-SD.' >&2
+  exit 1
+fi
 
 mkdir -p /var/www/html/extension/log
 touch /var/www/html/extension/log/error.log
@@ -36,23 +43,23 @@ if [ -f docker/ecidade_base.sql.gz ]; then
   gunzip -kf docker/ecidade_base.sql.gz
 fi
 
-cp -arf .env.example .env
-cp -arf libs/db_conn.php.dist libs/db_conn.php
+cp -af .env.example .env
+cp -af libs/db_conn.php.dist libs/db_conn.php
 
 if [ -f libs/db_acessa.php.dist ]; then
-  cp -arf libs/db_acessa.php.dist libs/db_acessa.php
+  cp -af libs/db_acessa.php.dist libs/db_acessa.php
 fi
 
 if [ -f config/ecidade_config.php.dist ] && [ ! -f config/ecidade_config.php ]; then
-  cp -arf config/ecidade_config.php.dist config/ecidade_config.php
+  cp -af config/ecidade_config.php.dist config/ecidade_config.php
 fi
 
 if [ -f config/application.default.php ] && [ ! -f config/application.php ]; then
-  cp -arf config/application.default.php config/application.php
+  cp -af config/application.default.php config/application.php
 fi
 
 if [ -f config/require_extensions.xml.dist ] && [ ! -f config/require_extensions.xml ]; then
-  cp -arf config/require_extensions.xml.dist config/require_extensions.xml
+  cp -af config/require_extensions.xml.dist config/require_extensions.xml
 fi
 
 sed -i "s/DB_HOST=.*/DB_HOST=${DB_HOST}/g" .env
@@ -104,21 +111,26 @@ PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
   -d "${DB_DATABASE}" \
   -f /tmp/ecidade_pos.pg16.sql
 
-DB_USERNAME_SQL=$(printf '%s' "${DB_USERNAME}" | sed 's/"/""/g')
 PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
   -U "${ECIDADE_SCHEMA_OWNER_USER}" \
   -h "${DB_HOST}" \
   -p "${DB_PORT}" \
   -d "${DB_DATABASE}" \
-  -c "ALTER ROLE \"${DB_USERNAME_SQL}\" SET client_encoding TO 'LATIN1';"
+  -v app_role="${DB_USERNAME}" \
+  -v app_db="${DB_DATABASE}" \
+  -f - <<'SQL'
+ALTER ROLE :"app_role" IN DATABASE :"app_db" SET client_encoding TO 'LATIN1';
+SQL
 
-PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
-  -v app_user="${DB_USERNAME}" \
-  -U "${ECIDADE_SCHEMA_OWNER_USER}" \
-  -h "${DB_HOST}" \
-  -p "${DB_PORT}" \
-  -d "${DB_DATABASE}" \
-  -f extension/package/Legislagdsso/database/001_create_oidc_identity.sql
+if [ "$ecidade_oidc_enabled" = true ]; then
+  PGPASSWORD="${ECIDADE_SCHEMA_OWNER_PASSWORD}" psql -v ON_ERROR_STOP=1 \
+    -v app_user="${DB_USERNAME}" \
+    -U "${ECIDADE_SCHEMA_OWNER_USER}" \
+    -h "${DB_HOST}" \
+    -p "${DB_PORT}" \
+    -d "${DB_DATABASE}" \
+    -f "$oidc_schema"
+fi
 
 export COMPOSER_HOME="${COMPOSER_HOME:-/tmp/composer-home}"
 export COMPOSER_CACHE_DIR="${COMPOSER_CACHE_DIR:-/tmp/composer-cache}"
@@ -132,26 +144,19 @@ if command -v git >/dev/null 2>&1; then
   ln -sf "$(command -v git)" "${COMPOSER_RUNTIME_BIN}/git"
 fi
 
-if [ ! -f vendor/autoload.php ] && [ -d vendor/composer ]; then
-  find vendor/composer -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
-fi
+PATH="${COMPOSER_RUNTIME_BIN}:/usr/local/bin" php /usr/local/bin/composer install --prefer-dist --no-progress --no-interaction --no-scripts
 
-if [ -f vendor/autoload.php ]; then
-  echo "Dependencias Composer ja instaladas; pulando composer install."
-else
-  COMPOSER_ORIGINAL_PATH="${PATH}"
-  PATH="${COMPOSER_RUNTIME_BIN}:/usr/local/bin" php /usr/local/bin/composer install --prefer-dist --no-progress --no-interaction --no-scripts
-  PATH="${COMPOSER_ORIGINAL_PATH}"
-fi
 if php bin/console extension:status | grep -q ' - Desktop '; then
   echo "Extensao Desktop ja instalada; pulando composer install-desktop."
 else
   composer install-desktop || true
 fi
 composer configure-desktop
-php bin/console extension:pack Legislagdsso
-php bin/console extension:unpack legislagdsso-package.tar.gz --force
-php bin/console extension:install Legislagdsso
+if [ "$ecidade_oidc_enabled" = true ]; then
+  php bin/console extension:pack Legislagdsso
+  php bin/console extension:unpack legislagdsso-package.tar.gz --force
+  php bin/console extension:install Legislagdsso
+fi
 php artisan cache:clear
 php artisan key:generate
 php artisan passport:keys

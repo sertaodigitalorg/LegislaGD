@@ -6,13 +6,14 @@ ENV_FILE="${ROOT_DIR}/.env"
 
 if [ -f "$ENV_FILE" ]; then
   set -a
+  # shellcheck source=/dev/null
   . "$ENV_FILE"
   set +a
 fi
 
 : "${ECIDADE_SD_URL:=http://ecidade.legislagd.localhost}"
 : "${ECIDADE_SSO_USER:=dbseller}"
-: "${ECIDADE_SSO_PASSWORD:=ecidade_dev_password}"
+: "${ECIDADE_SSO_PASSWORD:?Execute scripts/ensure-dev-env.sh para gerar a senha local}"
 
 cookie_jar="$(mktemp)"
 headers_file="$(mktemp)"
