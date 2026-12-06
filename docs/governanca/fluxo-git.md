@@ -14,7 +14,7 @@ forks e branches de trabalho
 
 - `community` recebe contribuicoes publicas, inclusive de forks.
 - `integration` recebe somente `community` do repositorio oficial e e o canal
-  beta de homologacao.
+  beta e a origem do CI/CD da VPS de homologacao do Sertao Digital.
 - `main` recebe somente `integration` do repositorio oficial, permanece branch
   padrao e representa a distribuicao estavel.
 - `dev` e `hml` permanecem disponiveis para compatibilidade com o trabalho
@@ -34,6 +34,10 @@ receber force push ou alteracao direta fora de Pull Request.
 O check confirma que referencias sao issues, e nao PRs. Na promocao para
 `main`, ele tambem confirma que a mesma issue identificou uma promocao
 `community -> integration` ja incorporada ao head atual de `integration`.
+
+O deploy beta na VPS deve partir do commit incorporado em `integration`.
+Registre o SHA implantado, o link da execucao de CI/CD e o resultado dos testes
+de homologacao na issue de publicacao antes da revisao para `main`.
 
 ## Check seguro para forks
 
