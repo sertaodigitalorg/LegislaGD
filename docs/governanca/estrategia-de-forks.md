@@ -61,7 +61,9 @@ O fork deve acompanhar o upstream `chatwoot/chatwoot`, mantendo patches pequenos
 e removendo customizacoes quando a Community Edition oferecer recurso
 equivalente.
 
-As branches oficiais do fork seguem o padrao LegislaGD: `dev`, `hml` e `main`.
+O Chatwoot-SD preserva nesta etapa suas branches tecnicas `dev`, `hml` e
+`main`. Isso nao altera o fluxo publico do repositorio agregador LegislaGD,
+documentado em `docs/governanca/fluxo-git.md`.
 
 ## Forks ainda nao confirmados
 

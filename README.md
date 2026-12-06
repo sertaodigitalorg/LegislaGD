@@ -76,7 +76,12 @@ O roadmap técnico está versionado neste repositório. Roadmap funcional e prio
 
 Contribuicoes devem preservar licencas, creditos e rastreabilidade das origens. Mudancas em SAPL-SD, PortalModelo-SD e e-Cidade-SD devem considerar contribuicoes de volta aos mantenedores originais quando forem genericas.
 
-Fluxo Git adotado: `feature/*`, `fix/*`, `bugfix/*` e `chore/*` -> `dev` -> `hml` -> `main`, por Pull Request e respeitando as proteções vigentes.
+O fluxo publico de contribuicao e publicacao e `community` -> `integration` ->
+`main`, sempre por Pull Request rastreado. `integration` e o canal beta de
+homologacao; `main` permanece a referencia estavel e a branch padrao. As
+branches `dev` e `hml` continuam disponiveis para trabalho interno legado, sem
+serem o caminho de distribuicao publica. Consulte `CONTRIBUTING.md` e
+`docs/governanca/fluxo-git.md`.
 
 ## Seguranca
 
