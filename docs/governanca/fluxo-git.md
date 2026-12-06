@@ -1,53 +1,84 @@
 # Fluxo Git e governanca de PRs
 
-Este documento e a referencia tecnica do fluxo de branches do LegislaGD e o baseline de governanca Git a ser replicado, quando aplicavel, nos modulos do ecossistema legislativo do Sertao Digital.
+Este documento e a referencia tecnica da governanca publica do LegislaGD.
 
-## Politica de branches
-
-As branches `dev`, `hml` e `main` sao permanentes. Nao devem ser apagadas, recriadas como pratica operacional, receber force push ou alteracoes diretas fora do fluxo protegido por Pull Request.
-
-Branches de trabalho entram somente em `dev`:
-
-- `feature/* -> dev`
-- `fix/* -> dev`
-- `bugfix/* -> dev`
-- `chore/* -> dev`
-- `docs/* -> dev`
-
-A promocao entre ambientes ocorre somente nesta ordem:
+## Canais permanentes
 
 ```text
-feature/* --\
-fix/*     ---+--> dev --> hml --> main
-bugfix/*  ---|
-chore/*   ---|
-docs/*    --/
+forks e branches de trabalho
+            |
+            v
+       community --homologacao--> integration --publicacao--> main
+                                          beta                 estavel
 ```
 
-Atalhos de promocao sao rejeitados. Em especial, `dev -> main`, `hml -> dev`, `main -> dev`, `main -> hml` e branches de trabalho diretamente para `hml` ou `main` nao fazem parte da politica.
+- `community` recebe contribuicoes publicas, inclusive de forks.
+- `integration` recebe somente `community` do repositorio oficial e e o canal
+  beta e a origem do CI/CD da VPS de homologacao do Sertao Digital.
+- `main` recebe somente `integration` do repositorio oficial, permanece branch
+  padrao e representa a distribuicao estavel.
+- `dev` e `hml` permanecem disponiveis para compatibilidade com o trabalho
+  interno legado, no fluxo `feature|fix|bugfix|chore|docs -> dev -> hml`.
 
-## Protecoes obrigatorias
+Nenhuma branch permanente deve ser apagada, recriada como pratica operacional,
+receber force push ou alteracao direta fora de Pull Request.
 
-Os rulesets das branches permanentes devem manter, no minimo:
+## Entrada, aprovacao e rastreabilidade
 
-- bloqueio de exclusao;
-- bloqueio de force push/non-fast-forward;
-- Pull Request obrigatorio;
-- pelo menos 1 aprovacao humana obrigatoria;
-- invalidacao de aprovacoes anteriores quando novos commits forem enviados;
-- resolucao das conversas de review antes do merge;
-- merge por `squash`;
-- check `Validate Branch Flow` obrigatorio e associado ao GitHub Actions;
-- nenhuma permissao de bypass permanente.
+| Destino | Entrada permitida | Aprovacao minima | Evidencia no corpo do PR |
+| --- | --- | --- | --- |
+| `community` | qualquer branch ou fork | 1 revisor habilitado | uma ou mais issues reais do LegislaGD em `Issues: #N` |
+| `integration` | `community` oficial; autor Guardiao | 1 Guardiao alem do autor | uma issue real em `Publicação: #N`, com homologacao |
+| `main` | `integration` oficial; autor Guardiao | 2 Guardioes alem do autor | a mesma issue de publicacao, revisao oficial e tag SemVer quando aplicavel |
 
-O check `Validate Branch Flow` executa `scripts/validate-branch-flow.sh` em Pull Requests destinados a `dev`, `hml` e `main`. O mesmo script e coberto por `scripts/test-branch-flow.sh`.
+O check confirma que referencias sao issues, e nao PRs. Na promocao para
+`main`, ele tambem confirma que a mesma issue identificou uma promocao
+`community -> integration` ja incorporada ao head atual de `integration`.
 
-## Segregacao de responsabilidade
+O deploy beta na VPS deve partir do commit incorporado em `integration`.
+Registre o SHA implantado, o link da execucao de CI/CD e o resultado dos testes
+de homologacao na issue de publicacao antes da revisao para `main`.
 
-A aprovacao humana e parte obrigatoria do processo. O autor do Pull Request nao substitui a funcao de revisor. Alteracoes posteriores a uma aprovacao invalidam a aprovacao anterior e exigem nova revisao.
+## Check seguro para forks
 
-Excecoes emergenciais nao devem ser tratadas por bypass permanente. Qualquer mecanismo excepcional futuro deve ser explicitamente documentado, temporario, auditavel e aprovado pela governanca tecnica.
+`Validate Branch Flow` usa `pull_request_target` porque o token somente leitura
+precisa consultar issues do repositorio base. O workflow:
 
-## Replicacao nos modulos
+- faz checkout explicito de `pull_request.base.sha`;
+- define `persist-credentials: false`;
+- nunca faz checkout do head ou do merge commit do PR;
+- executa apenas o validador existente na branch de destino;
+- solicita somente leitura de conteudo, issues e PRs;
+- revalida eventos `edited` e `synchronize`, evitando que descricao ou commits
+  mudem depois de uma verificacao bem-sucedida.
 
-Este fluxo e a referencia para repositorios ativos que componham o LegislaGD. Antes de replicar os rulesets em um modulo, deve-se confirmar que o repositorio adota formalmente as branches `dev`, `hml` e `main`, possui o workflow `Validate Branch Flow` funcional e nao depende de um fluxo upstream incompatível.
+A consulta ao time de Guardioes ocorre em etapa separada, apenas para
+`integration` e `main`, usando `LEGISLAGD_TEAM_READ_TOKEN` com privilegio minimo
+de leitura da organizacao. Codigo contribuido nunca recebe nem executa com esse
+segredo.
+
+## Protecoes e transicao
+
+Os Rulesets devem bloquear exclusao e non-fast-forward, exigir PR, invalidar
+aprovacoes obsoletas, resolver conversas e permitir apenas squash. Nao deve
+haver bypass permanente.
+
+O check so deve se tornar obrigatorio depois de executar com sucesso em testes
+reais de fork, entrada e promocoes. A meta final e:
+
+- `community`: 1 aprovacao;
+- `integration`: 1 aprovacao de Guardiao alem do autor;
+- `main`: 2 aprovacoes de Guardioes alem do autor;
+- CODEOWNERS apontando para
+  `@sertaodigitalorg/guardioes-digitais-do-legislagd`, somente depois de o time
+  existir, ter tres integrantes ativos e acesso `Write`.
+
+Qualquer excecao deve ser temporaria, auditavel e documentada. `hml -> main`,
+`dev -> main` e promocoes originadas de forks sao rejeitadas.
+
+## Federacao municipal
+
+Uma Camara Municipal pode operar um fork ou repositorio independente e manter
+o LegislaGD oficial como `upstream`. Contribuicoes retornam por PR para
+`community`; calendarios, CI/CD e dados operacionais permanecem locais. Tags
+SemVer oficiais saem de `main` e nao impedem versoes municipais identificadas.

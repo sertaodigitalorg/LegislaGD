@@ -11,13 +11,27 @@ if [[ -z "$head_branch" || -z "$base_branch" ]]; then
   exit 2
 fi
 
-if [[ -n "$head_repository" && -n "$base_repository" && "$head_repository" != "$base_repository" ]]; then
-  echo "::error::Pull Requests devem originar em '${base_repository}', nao em '${head_repository}'." >&2
-  exit 1
-fi
-
 case "$base_branch" in
+  community)
+    # Contribuicoes publicas podem vir do repositorio oficial ou de forks.
+    ;;
+  integration)
+    if [[ "$head_branch" != "community" || "$head_repository" != "$base_repository" ]]; then
+      echo "::error::Pull Requests para 'integration' devem vir de 'community' do repositorio oficial." >&2
+      exit 1
+    fi
+    ;;
+  main)
+    if [[ "$head_branch" != "integration" || "$head_repository" != "$base_repository" ]]; then
+      echo "::error::Pull Requests para 'main' devem vir de 'integration' do repositorio oficial." >&2
+      exit 1
+    fi
+    ;;
   dev)
+    if [[ "$head_repository" != "$base_repository" ]]; then
+      echo "::error::Pull Requests legados para 'dev' devem vir do repositorio oficial." >&2
+      exit 1
+    fi
     case "$head_branch" in
       feature/* | fix/* | bugfix/* | chore/* | docs/*)
         ;;
@@ -28,14 +42,8 @@ case "$base_branch" in
     esac
     ;;
   hml)
-    if [[ "$head_branch" != "dev" ]]; then
-      echo "::error::Pull Requests para 'hml' devem vir de 'dev', nao de '${head_branch}'." >&2
-      exit 1
-    fi
-    ;;
-  main)
-    if [[ "$head_branch" != "hml" ]]; then
-      echo "::error::Pull Requests para 'main' devem vir de 'hml', nao de '${head_branch}'." >&2
+    if [[ "$head_branch" != "dev" || "$head_repository" != "$base_repository" ]]; then
+      echo "::error::Pull Requests legados para 'hml' devem vir de 'dev' do repositorio oficial." >&2
       exit 1
     fi
     ;;
@@ -45,4 +53,5 @@ case "$base_branch" in
     ;;
 esac
 
-echo "Branch flow valido: ${head_branch} -> ${base_branch}."
+echo "Fluxo estrutural valido: ${head_branch} -> ${base_branch}."
+echo "A rastreabilidade completa e validada por validate-branch-governance.py."
