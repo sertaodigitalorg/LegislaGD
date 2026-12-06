@@ -206,7 +206,7 @@ CHATWOOT_DB_USER=chatwoot
 CHATWOOT_DB_PASSWORD=chatwoot_dev_password
 ECIDADE_DB_NAME=ecidade
 ECIDADE_DB_USER=dbseller
-ECIDADE_DB_PASSWORD=dbseller
+ECIDADE_DB_PASSWORD=change_me
 ```
 
 Os bancos dos composes originais dos modulos nao devem ser usados pela plataforma integrada. SAPL-SD, SIGI-SD, Chatwoot e e-Cidade-SD apontam para `legislagd-postgres` quando sobem pelo LegislaGD; os repositorios ainda podem rodar isolados com seus composes proprios.
