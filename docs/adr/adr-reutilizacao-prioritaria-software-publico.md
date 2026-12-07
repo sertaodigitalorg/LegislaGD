@@ -31,7 +31,8 @@ Para cada alternativa registrar: problema e requisito; projeto e fonte oficial; 
 - Pesquisa e arquitetura podem avançar sem autorizar desenvolvimento.
 - Nenhum conector, fork, modernização ou implantação é iniciado automaticamente por este ADR.
 - Demandas concretas geram análise de alternativas e, após aprovação, issues de implementação.
-- Respeitar `dev -> hml -> main`, PRs, revisão, auditoria e rastreabilidade.
+- Respeitar o fluxo publico `community -> integration -> main`, PRs, revisão,
+  auditoria e rastreabilidade; `dev -> hml` permanece como fluxo interno legado.
 - Preservar dados sob controle institucional e evitar integração direta aos bancos como contrato padrão.
 - Este ADR é uma diretriz geral proposta a ser replicada nos demais repositórios institucionais após revisão, sem alterar automaticamente sua documentação.
 

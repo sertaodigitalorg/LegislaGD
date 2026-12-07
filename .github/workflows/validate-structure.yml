@@ -16,3 +16,14 @@ jobs:
           test -d infrastructure
           test -d integrations
           test -d scripts
+
+  branch-governance-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test branch governance with simulated PR events
+        run: python3 -B -m unittest discover -s tests -p test_branch_governance.py

@@ -1,5 +1,7 @@
 # ADR-006: Fluxo Git e mantenedor unico
 
+**Status:** superado pelo ADR-009.
+
 ## Decisao
 
 O LegislaGD adota o fluxo `feature/*`, `fix/*`, `bugfix/*` e `chore/*` para

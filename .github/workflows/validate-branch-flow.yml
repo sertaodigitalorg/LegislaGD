@@ -1,14 +1,20 @@
 name: Validate Branch Flow
 
 on:
-  pull_request:
+  pull_request_target:
     branches:
+      - community
+      - integration
+      - main
       - dev
       - hml
-      - main
+    types: [opened, reopened, synchronize, edited, ready_for_review]
 
+# The workflow checks out only the base commit and never executes PR head code.
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   validate-branch-flow:
@@ -16,16 +22,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout trusted validator from the base commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
 
-      - name: Validate source branch
-        shell: bash
+      - name: Validate branch flow and traceability
         env:
-          BASE_BRANCH: ${{ github.base_ref }}
-          HEAD_BRANCH: ${{ github.head_ref }}
-          BASE_REPOSITORY: ${{ github.repository }}
-          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-        run: |
-          echo "Source:      ${HEAD_REPOSITORY}:${HEAD_BRANCH}"
-          echo "Destination: ${BASE_REPOSITORY}:${BASE_BRANCH}"
-          bash scripts/validate-branch-flow.sh "${HEAD_BRANCH}" "${BASE_BRANCH}" "${HEAD_REPOSITORY}" "${BASE_REPOSITORY}"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/validate-branch-governance.py flow
+
+      - name: Validate Guardian membership for promotions
+        if: github.base_ref == 'integration' || github.base_ref == 'main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.LEGISLAGD_TEAM_READ_TOKEN }}
+          LEGISLAGD_GUARDIANS_TEAM: guardioes-digitais-do-legislagd
+        run: python3 scripts/validate-branch-governance.py membership
