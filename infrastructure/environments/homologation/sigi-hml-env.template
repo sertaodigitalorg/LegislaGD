@@ -1,0 +1,32 @@
+# Template de HML do SIGI-SD - somente placeholders.
+# Copiar para arquivo fora do Git, preencher por canal seguro e restringir permissoes.
+# Nunca commitar o arquivo preenchido.
+
+# Dominios reais de HML - substituir antes do uso.
+SIGI_HOST=sigi.hml.example.invalid
+KEYCLOAK_HOST=id.hml.example.invalid
+
+# Portas internas atras do proxy reverso da VPS, vinculadas a 127.0.0.1 no Compose.
+SIGI_HTTP_PORT=18080
+KEYCLOAK_HTTP_PORT=18081
+
+# Tag imutavel da imagem aprovada para HML, preferencialmente ligada ao SHA do SIGI-SD.
+SIGI_IMAGE_TAG=CHANGE_ME_IMAGE_TAG
+
+# SIGI-SD.
+APP_SECRET=CHANGE_ME_APP_SECRET
+SIGI_DB_NAME=sigi_sd
+SIGI_DB_USER=sigi
+SIGI_DB_PASSWORD=CHANGE_ME_SIGI_DB_PASSWORD
+SIGI_DATABASE_URL=postgresql://sigi:CHANGE_ME_URL_SAFE_PASSWORD@postgres-sigi:5432/sigi_sd?serverVersion=16&charset=utf8
+MAILER_DSN=null://null
+
+# Keycloak de HML, se entrar no escopo.
+KEYCLOAK_DB_NAME=keycloak
+KEYCLOAK_DB_USER=keycloak
+KEYCLOAK_DB_PASSWORD=CHANGE_ME_KEYCLOAK_DB_PASSWORD
+KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME=CHANGE_ME_BOOTSTRAP_ADMIN_USER
+KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD=CHANGE_ME_BOOTSTRAP_ADMIN_PASSWORD
+
+# Nao incluir aqui senhas locais, secrets do Chatwoot ou credenciais de usuarios de teste.
+# SIGI_OIDC_* so deve ser adicionado depois que o OIDC for implementado e testado no SIGI-SD.

@@ -31,6 +31,24 @@ O time `Guardiões Digitais do LegislaGD` deve ter pelo menos tres membros
 ativos e acesso `Write`. CODEOWNERS e protecoes dependentes do time somente sao
 ativados depois dessa pre-condicao e dos testes reais do check.
 
+### Build e publicacao de imagens
+
+A criacao ou publicacao de imagens nao e requisito para mesclar contribuicoes em
+`community` nem para mesclar a promocao em `integration`. PRs para `community`
+nao publicam imagens; os checks de codigo, seguranca e governanca permanecem
+obrigatorios.
+
+Depois do merge em `integration`, o pipeline constroi e publica a imagem beta.
+Falha de build ou de armazenamento deve ser registrada e permitir nova tentativa,
+mas impede deploy, homologacao baseada nessa imagem e promocao para `main` ate
+que exista um artefato validado.
+
+`main` nao executa um segundo build: promove o mesmo digest imutavel que foi
+construido e validado em `integration`. A retencao remove imagens temporarias e
+versoes antigas sem uso, preservando as imagens correntes dos canais e as
+releases necessarias para rollback. O job de publicacao usa permissao minima e
+nao executa com credenciais em PRs de contribuidores.
+
 ## Consequencias
 
 - forks passam a contribuir diretamente para `community`;
@@ -38,16 +56,22 @@ ativados depois dessa pre-condicao e dos testes reais do check.
 - a mesma issue acompanha homologacao e publicacao estavel;
 - edicoes de descricao e novos commits reexecutam a validacao;
 - o workflow nao executa codigo nao confiavel com segredo;
+- indisponibilidade de armazenamento de imagens nao bloqueia merges em
+  `community` ou `integration`, mas bloqueia a promocao e o deploy sem artefato
+  validado;
+- `main` recebe o digest validado em `integration`, sem build duplicado;
 - regras administrativas sao ativadas em etapa posterior, depois dos testes;
 - `dev` e `hml` continuam existindo, mas deixam de publicar em `main`.
 
 ## Cross-Layer Impact Check
 
-- Tecnico local: workflow, validador, testes, template e documentacao mudam no
-  LegislaGD.
+- Tecnico local: a politica de imagens fica registrada neste ADR e no fluxo Git.
+  Os workflows raiz atuais nao publicam imagens; o pipeline responsavel ainda
+  precisa ser localizado e alinhado a esta decisao.
 - Transversal: a decisao aplica a politica institucional ja vigente; nenhuma
   nova regra reutilizavel exige alteracao no SD-Knowledge.
 - Funcional/institucional: nao ha mudanca funcional; a politica MASTER no Drive
   ja prescreve este fluxo.
 - Seguranca: menor privilegio, ausencia de checkout do head e segregacao do
-  token de leitura do time reduzem a exposicao a PRs de forks.
+  token de leitura do time reduzem a exposicao a PRs de forks; a publicacao de
+  imagens fica restrita ao pipeline confiavel de `integration`.

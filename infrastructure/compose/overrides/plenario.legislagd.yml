@@ -20,12 +20,6 @@ services:
     networks:
       - default
       - legislagd
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "legislagd"
-      traefik.http.routers.plenario.rule: "Host(`plenario.legislagd.localhost`)"
-      traefik.http.routers.plenario.entrypoints: "web"
-      traefik.http.services.plenario.loadbalancer.server.port: "8000"
 
 networks:
   legislagd:

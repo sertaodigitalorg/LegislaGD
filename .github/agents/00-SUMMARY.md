@@ -202,7 +202,7 @@ Start your message and Copilot will suggest the best agent
 
 ### Engineering & Operations
 - Docker Compose setup
-- Traefik reverse proxy
+- NGINX local reverse proxy
 - Keycloak SSO configuration
 - GitHub Actions CI/CD
 - Backup & restore procedures

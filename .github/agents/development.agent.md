@@ -51,7 +51,7 @@ LegislaGD is a multi-component platform:
 | e-Cidade-SD | Java 11+ | Spring Boot | PostgreSQL |
 | PortalModelo-SD | Python 3.x | Django | PostgreSQL |
 | SIGI-SD | Python 3.x | Django | PostgreSQL |
-| LegislaGD | Mixed | Docker Compose | Traefik proxy |
+| LegislaGD | Mixed | Docker Compose | NGINX local proxy |
 
 ## Development Commands
 

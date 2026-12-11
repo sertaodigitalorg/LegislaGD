@@ -60,7 +60,7 @@ A validacao funcional concluida no Google Drive em 2026-08-23 confirma as seguin
 
 O LegislaGD e um agregador multirrepositorio com infraestrutura local integrada. Os componentes ficam independentes, com historico e ciclo proprios. A decisao vigente de integracao por API ja existe em `docs/adr/ADR-003-integracao-por-api.md` e rejeita acesso direto irrestrito aos bancos internos como estrategia de integracao.
 
-A infraestrutura local usa Traefik, PostgreSQL central com bases separadas por componente e Keycloak Legislativo planejado/implementado de forma incremental. O override do SAPL-SD ja configura host `sapl.legislagd.localhost`, banco separado `sapl_sd` e variaveis `SAPL_OIDC_*`.
+A infraestrutura local usa NGINX, PostgreSQL central com bases separadas por componente e Keycloak Legislativo planejado/implementado de forma incremental. O override do SAPL-SD ja configura host `sapl.legislagd.localhost`, banco separado `sapl_sd` e variaveis `SAPL_OIDC_*`.
 
 O SAPL-SD observado usa Django, Django REST Framework, PostgreSQL, frontend Vue 2/Webpack, Bootstrap/jQuery e autenticacao DRF por TokenAuthentication e SessionAuthentication. A versao informada no settings e `3.1.165-RC2`.
 
@@ -156,7 +156,7 @@ Backend: Python/Django.
 Banco: PostgreSQL proprio do Core.  
 Frontend inicial: Django templates ou frontend leve integrado, evitando SPA complexa no MVP.  
 Tempo real: polling no MVP, SSE como proximo passo, WebSocket apenas se necessidade concreta aparecer.  
-Infra: Docker Compose, Traefik, Keycloak Legislativo, banco separado no PostgreSQL central local.
+Infra: Docker Compose, NGINX local, Keycloak Legislativo, banco separado no PostgreSQL central local.
 
 Essa stack segue a base do SAPL-SD e do LegislaGD, reduzindo complexidade operacional.
 
@@ -386,7 +386,7 @@ A descoberta somente identifica a sessao acompanhada pelo Plenario Digital e nun
 
 Cenario `LOCAL_COMPLETO`: SAPL-SD local + Core local:
 
-- Traefik local roteando `sapl.camara.local` e `plenario.camara.local`, ou hosts `.legislagd.localhost` em dev.
+- NGINX local roteando `sapl.camara.local` e `plenario.camara.local`, ou hosts `.legislagd.localhost` em dev.
 - SAPL-SD, Core, Keycloak e PostgreSQL na LAN.
 - Bancos separados para SAPL, Core e Keycloak.
 - Operacao interna continua sem internet, exceto integracoes externas.

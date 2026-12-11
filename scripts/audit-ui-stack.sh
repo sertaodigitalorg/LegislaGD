@@ -3,7 +3,6 @@ set -euo pipefail
 
 URLS=(
   "http://legislagd.localhost"
-  "http://proxy.legislagd.localhost"
   "http://id.legislagd.localhost"
   "http://portal.legislagd.localhost"
   "http://sapl.legislagd.localhost"

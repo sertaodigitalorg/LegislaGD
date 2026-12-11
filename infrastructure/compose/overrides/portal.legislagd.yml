@@ -4,12 +4,6 @@ services:
     networks:
       - default
       - legislagd
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "legislagd"
-      traefik.http.routers.portalmodelo.rule: "Host(`portal.legislagd.localhost`)"
-      traefik.http.routers.portalmodelo.entrypoints: "web"
-      traefik.http.services.portalmodelo.loadbalancer.server.port: "8080"
 
 networks:
   legislagd:

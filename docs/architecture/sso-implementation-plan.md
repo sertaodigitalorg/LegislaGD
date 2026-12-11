@@ -41,7 +41,7 @@ A implantacao deve ser incremental, reversivel e validada sistema por sistema. O
 
 - Ambiente local atual sobe sem SSO.
 - SAPL-SD continua acessivel por login local.
-- Traefik e banco central atuais continuam funcionando.
+- NGINX local e banco central atuais continuam funcionando.
 - Documento `docs/architecture/sso-analysis.md` revisado.
 
 ## Fase 1 - Infraestrutura Keycloak
@@ -55,7 +55,7 @@ Adicionar Keycloak ao LegislaGD sem integrar ainda as aplicacoes.
 - Compose para `keycloak`.
 - Database e usuario proprios do Keycloak no PostgreSQL central.
 - Healthchecks para Keycloak e PostgreSQL.
-- Labels Traefik para `id.legislagd.localhost`.
+- Rota NGINX para `id.legislagd.localhost`.
 - Variaveis no `.env.example`.
 - Realm inicial `legislagd`.
 - Clients iniciais:
@@ -347,7 +347,7 @@ Iniciar a Fase 1 com uma alteracao pequena no LegislaGD:
 
 - adicionar compose do Keycloak;
 - adicionar database e usuario proprios do Keycloak no PostgreSQL central;
-- expor `id.legislagd.localhost` no Traefik;
+- expor `id.legislagd.localhost` pelo NGINX local;
 - atualizar `.env.example`;
 - documentar como subir e acessar o admin.
 

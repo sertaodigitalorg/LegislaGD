@@ -34,13 +34,6 @@ services:
     networks:
       - ecidade
       - legislagd
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "legislagd"
-      traefik.http.routers.ecidade.rule: "Host(`ecidade.legislagd.localhost`)"
-      traefik.http.routers.ecidade.entrypoints: "web"
-      traefik.http.routers.ecidade.service: "ecidade"
-      traefik.http.services.ecidade.loadbalancer.server.port: "80"
 
 networks:
   ecidade:

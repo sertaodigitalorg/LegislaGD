@@ -66,7 +66,7 @@ help:
 	@echo "LegislaGD - plataforma central legislativa aberta"
 	@echo ""
 	@echo "Uso principal:"
-	@echo "  make up              Sobe PortalModelo-SD, SAPL-SD, SIGI-SD, Plenario Digital e Traefik central"
+	@echo "  make up              Sobe os modulos habilitados e o proxy NGINX local"
 	@echo "  make down            Derruba toda a plataforma central"
 	@echo "  make restart         Reinicia toda a plataforma central"
 	@echo "  make ps              Lista os containers da plataforma"
@@ -84,11 +84,11 @@ help:
 	@echo "  branch dos modulos: $${LEGISLAGD_COMPONENT_BRANCH:-dev}"
 	@echo ""
 	@echo "Modulos individuais:"
-	@echo "  make up portal       Sobe somente PortalModelo-SD com Traefik central"
-	@echo "  make up sapl         Sobe somente SAPL-SD com Traefik central"
-	@echo "  make up sigi         Sobe somente SIGI-SD com Traefik central"
-	@echo "  make up plenario     Sobe somente Plenario Digital Core com Traefik central"
-	@echo "  make up ecidade      Sobe somente e-Cidade-SD com Traefik central"
+	@echo "  make up portal       Sobe somente PortalModelo-SD com NGINX local"
+	@echo "  make up sapl         Sobe somente SAPL-SD com NGINX local"
+	@echo "  make up sigi         Sobe somente SIGI-SD com NGINX local"
+	@echo "  make up plenario     Sobe somente Plenario Digital Core com NGINX local"
+	@echo "  make up ecidade      Sobe somente e-Cidade-SD com NGINX local"
 	@echo "  make up keycloak     Sobe somente Keycloak usando o Postgres central"
 	@echo "  make down portal     Derruba somente PortalModelo-SD"
 	@echo "  make down sapl       Derruba somente SAPL-SD"
@@ -445,7 +445,7 @@ build-completo: build-all
 build-dev: build-all
 
 build-proxy:
-	@echo "Proxy usa imagem publica do Traefik; nao ha build local."
+	@echo "Proxy usa a imagem publica do NGINX; nao ha build local."
 
 build-keycloak:
 	@echo "Keycloak usa imagem publica; nao ha build local."
@@ -468,7 +468,6 @@ build-ecidade: bootstrap-repos
 urls:
 	@echo "LegislaGD central:"
 	@echo "  http://legislagd.localhost"
-	@echo "  http://proxy.legislagd.localhost"
 	@echo "  http://id.legislagd.localhost"
 	@echo "  Postgres central: localhost:$${LEGISLAGD_POSTGRES_PORT:-5432}"
 	@echo ""

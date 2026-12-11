@@ -20,10 +20,10 @@ O objetivo arquitetural permanece: Keycloak deve ser a autoridade central de ide
 
 O LegislaGD ja possui uma infraestrutura central em `infrastructure/compose/`:
 
-- `docker-compose.proxy.yml` sobe Traefik na rede Docker `legislagd`.
+- `docker-compose.proxy.yml` sobe NGINX na rede Docker `legislagd`.
 - `docker-compose.database.yml` sobe PostgreSQL central `legislagd-postgres`.
-- `overrides/sapl.legislagd.yml` conecta o SAPL-SD ao Traefik e ao PostgreSQL central.
-- `overrides/sigi.legislagd.yml` conecta SIGI-SD, Chatwoot, worker, Redis e servicos auxiliares ao Traefik central.
+- `overrides/sapl.legislagd.yml` conecta o SAPL-SD ao NGINX e ao PostgreSQL central pela rede compartilhada.
+- `overrides/sigi.legislagd.yml` conecta SIGI-SD, Chatwoot, worker, Redis e servicos auxiliares ao NGINX pela rede compartilhada.
 
 O PostgreSQL atual cria bases separadas para SAPL, SIGI e Chatwoot dentro de uma mesma instancia. Para a primeira implantacao, o Keycloak tambem usara essa instancia central, mas com database, usuario e senha proprios. Isso reduz custo operacional no ambiente local sem compartilhar schema ou credenciais com os demais sistemas.
 
@@ -33,14 +33,13 @@ Hosts locais ja usados:
 - `sigi.legislagd.localhost`
 - `chat.sigi.legislagd.localhost`
 - `portal.legislagd.localhost`
-- `ecidade.legislagd.localhost` exposto pelo Traefik central quando `LEGISLAGD_ENABLE_ECIDADE=1`
-- `proxy.legislagd.localhost`
+- `ecidade.legislagd.localhost` exposto pelo NGINX central quando `LEGISLAGD_ENABLE_ECIDADE=1`
 
 ## Situacao atual por sistema
 
 ### LegislaGD
 
-O repositorio LegislaGD e atualmente um agregador de infraestrutura e governanca. Nao foi identificado um portal de autenticacao proprio com modelo de usuario local neste repositorio. O README descreve o LegislaGD como coordenador dos modulos, com Traefik, banco central e comandos `make up`, `make up sapl`, `make up sigi`.
+O repositorio LegislaGD e atualmente um agregador de infraestrutura e governanca. Nao foi identificado um portal de autenticacao proprio com modelo de usuario local neste repositorio. O README descreve o LegislaGD como coordenador dos modulos, com NGINX local, banco central e comandos `make up`, `make up sapl`, `make up sigi`.
 
 O ponto de entrada funcional mais proximo de "portal de modulos" hoje esta no SAPL-SD, em `sapl/legislagd.py`, que monta cards de integracao conforme configuracoes `LEGISLAGD_*`.
 
@@ -108,7 +107,7 @@ SIGI-SD esta bem posicionado para OIDC nativo em Symfony, mas deve vir depois do
 Situacao atual:
 
 - Chatwoot roda como imagem `chatwoot/chatwoot:latest` dentro do `docker-compose.yml` do SIGI-SD.
-- O LegislaGD sobrescreve banco e Traefik em `infrastructure/compose/overrides/sigi.legislagd.yml`.
+- O LegislaGD sobrescreve a conexao ao banco e a rede compartilhada em `infrastructure/compose/overrides/sigi.legislagd.yml`.
 - Nao ha checkout local do codigo Chatwoot nesta analise.
 - Nao foi identificada configuracao SSO/OIDC no compose atual.
 

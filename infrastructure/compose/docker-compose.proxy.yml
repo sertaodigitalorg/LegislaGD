@@ -8,38 +8,31 @@ services:
       - ../proxy/dashboard:/usr/share/nginx/html:ro
     networks:
       - legislagd
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.legislagd-dashboard.rule: "Host(`legislagd.localhost`)"
-      traefik.http.routers.legislagd-dashboard.entrypoints: "web"
-      traefik.http.services.legislagd-dashboard.loadbalancer.server.port: "80"
 
   proxy:
-    image: traefik:latest
-    container_name: legislagd-traefik
+    image: nginx:1.27-alpine
+    container_name: legislagd-nginx
+    restart: unless-stopped
     environment:
-      DOCKER_API_VERSION: "1.54"
-    command:
-      - --api.dashboard=true
-      - --api.insecure=true
-      - --providers.docker=true
-      - --providers.docker.exposedbydefault=false
-      - --entrypoints.web.address=:80
-      - --log.level=INFO
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST:-id.legislagd.localhost}
+      NGINX_ENVSUBST_FILTER: "^KEYCLOAK_HOST$"
     ports:
-      - "${TRAEFIK_HTTP_PORT:-80}:80"
-      - "${TRAEFIK_DASHBOARD_PORT:-8088}:8080"
+      - "127.0.0.1:${NGINX_HTTP_PORT:-80}:80"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../proxy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../proxy/nginx/templates:/etc/nginx/templates:ro
+    depends_on:
+      - dashboard
     networks:
       legislagd:
         aliases:
-          - id.legislagd.localhost
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.legislagd-proxy.rule: "Host(`proxy.legislagd.localhost`) || Host(`traefik.legislagd.localhost`)"
-      traefik.http.routers.legislagd-proxy.entrypoints: "web"
-      traefik.http.routers.legislagd-proxy.service: "api@internal"
+          - ${KEYCLOAK_HOST:-id.legislagd.localhost}
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 networks:
   legislagd:

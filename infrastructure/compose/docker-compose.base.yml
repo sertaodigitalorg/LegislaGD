@@ -1,3 +1,4 @@
+# Legacy placeholder stack; not used by the supported Makefile workflow.
 name: legislagd
 
 services:
