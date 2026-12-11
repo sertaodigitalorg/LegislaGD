@@ -32,7 +32,7 @@ services:
       PLENARIO_DB_USER: ${PLENARIO_DB_USER:-plenario}
       PLENARIO_DB_PASSWORD: ${PLENARIO_DB_PASSWORD:-plenario_dev_password}
     ports:
-      - "${LEGISLAGD_POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${LEGISLAGD_POSTGRES_PORT:-5432}:5432"
     volumes:
       - legislagd_postgres_data:/var/lib/postgresql/data
       - ../database/init:/docker-entrypoint-initdb.d:ro

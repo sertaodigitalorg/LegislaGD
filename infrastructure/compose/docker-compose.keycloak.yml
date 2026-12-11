@@ -33,12 +33,6 @@ services:
       - ../../config/keycloak/realms:/opt/keycloak/data/import:ro
     networks:
       - legislagd
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "legislagd"
-      traefik.http.routers.keycloak.rule: "Host(`${KEYCLOAK_HOST:-id.legislagd.localhost}`)"
-      traefik.http.routers.keycloak.entrypoints: "web"
-      traefik.http.services.keycloak.loadbalancer.server.port: "8080"
 
 networks:
   legislagd:

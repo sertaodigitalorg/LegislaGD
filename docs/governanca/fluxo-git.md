@@ -23,6 +23,14 @@ forks e branches de trabalho
 Nenhuma branch permanente deve ser apagada, recriada como pratica operacional,
 receber force push ou alteracao direta fora de Pull Request.
 
+Este fluxo governa somente o repositorio LegislaGD. O seletor
+`LEGISLAGD_COMPONENT_BRANCH` controla branches dos repositorios independentes
+dos modulos; os nomes nao sao automaticamente equivalentes. Nenhum dos forks
+configurados possui atualmente `community` ou `integration`; use referencias
+que existam em cada fork e nao interprete `hml` como alias de `integration`.
+Consulte `../implantacao/desenvolvimento-local.md` para o estado dos seletores
+locais.
+
 ## Entrada, aprovacao e rastreabilidade
 
 | Destino | Entrada permitida | Aprovacao minima | Evidencia no corpo do PR |
@@ -38,6 +46,33 @@ O check confirma que referencias sao issues, e nao PRs. Na promocao para
 O deploy beta na VPS deve partir do commit incorporado em `integration`.
 Registre o SHA implantado, o link da execucao de CI/CD e o resultado dos testes
 de homologacao na issue de publicacao antes da revisao para `main`.
+
+## Politica de build e imagens
+
+O espaco do registry nao pode ser condicao para aceitar contribuicoes. Portanto:
+
+- PRs para `community` nao publicam imagens e nao dependem de um build de imagem
+  para serem mesclados; os checks de codigo, seguranca e governanca continuam
+  obrigatorios.
+- O build e a publicacao da imagem beta ocorrem depois do merge em
+  `integration`. Falhas devem gerar evidencia e permitir nova tentativa, sem
+  desfazer ou bloquear o merge. Enquanto nao houver imagem validada, nao ha
+  deploy beta nem promocao para `main`.
+- A promocao para `main` reutiliza o digest imutavel validado em `integration`,
+  sem reconstruir a imagem. A evidencia da homologacao deve identificar esse
+  digest.
+- A limpeza remove imagens temporarias e versoes antigas sem uso, mas preserva
+  as imagens correntes de `integration` e `main` e as releases necessarias para
+  rollback.
+
+As permissoes de publicacao devem ser minimas e nao podem ser disponibilizadas
+a workflows executados por PRs de forks. A falha de build nao deve ser convertida
+em sucesso de check: a publicacao continua visivelmente falha, mas nao e um
+requisito de merge em `community` ou `integration`.
+
+Os workflows raiz atuais nao publicam imagens. Antes de alterar a automacao, e
+necessario localizar o pipeline que hoje cria ou publica as imagens e alinhar
+seus gatilhos, permissoes e checks obrigatorios a esta politica.
 
 ## Check seguro para forks
 

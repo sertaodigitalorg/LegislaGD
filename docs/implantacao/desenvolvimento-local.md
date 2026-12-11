@@ -4,21 +4,21 @@ Use `scripts/bootstrap.sh` para preparar diretorios ausentes, copiar `.env.examp
 
 ## Padrao local
 
-Por padrao, executar `make up` no repositorio `C:\LegislaGD` sobe o ambiente `development` da plataforma central usando a branch `dev` dos modulos.
+Por padrao, executar `make up` no repositorio `C:\LegislaGD` sobe o ambiente `development` da plataforma central. O fluxo de contribuicao do repositorio LegislaGD e `community -> integration -> main`; a branch `dev` mencionada abaixo e dos repositorios dos componentes, nao do LegislaGD.
 
 Sem alterar o `.env`, o comportamento esperado e:
 
 - `LEGISLAGD_ENV=development`.
-- `LEGISLAGD_COMPONENT_BRANCH=dev`.
+- `LEGISLAGD_COMPONENT_BRANCH=dev` para clonar componentes que nao tenham um override proprio.
 - `LEGISLAGD_ENABLE_PORTAL=1`.
 - `LEGISLAGD_ENABLE_SAPL=1`.
 - `LEGISLAGD_ENABLE_SIGI=1`.
 - `LEGISLAGD_ENABLE_KEYCLOAK=1`.
 - `LEGISLAGD_ENABLE_ECIDADE=1`.
 
-Assim, `make up` sobe Keycloak, PortalModelo-SD, SAPL-SD, Plenario-Digital-Core, SIGI-SD, e-Cidade-SD e o Traefik central.
+Assim, `make up` sobe Keycloak, os modulos habilitados e o NGINX central de desenvolvimento.
 
-O banco da plataforma integrada tambem e centralizado: `make up` sobe um unico container PostgreSQL chamado `legislagd-postgres`, com bases e usuarios separados para cada modulo.
+O banco da plataforma integrada tambem e centralizado: `make up` sobe um unico container PostgreSQL chamado `legislagd-postgres`, com bases e usuarios separados para cada modulo. A porta publicada para ferramentas locais fica limitada a `127.0.0.1`; os containers usam a rede Docker.
 
 O Keycloak usa banco e usuario proprios dentro do PostgreSQL central `legislagd-postgres`. Ele nao compartilha schema nem credenciais com SAPL-SD, Plenario-Digital-Core, SIGI-SD, Chatwoot ou e-Cidade-SD.
 
@@ -77,9 +77,39 @@ CHATWOOT_SD_GIT_URL=https://github.com/sertaodigitalorg/Chatwoot-SD.git
 ECIDADE_SD_GIT_URL=https://github.com/sertaodigitalorg/e-Cidade-SD.git
 ```
 
-## Branch por ambiente
+## Branches do LegislaGD e dos componentes
 
-A branch dos componentes e configurada no `.env` do LegislaGD. O padrao local e `dev`, associado ao ambiente `development`:
+O fluxo publico do repositorio LegislaGD e `community -> integration -> main`: `community` recebe contribuicoes, `integration` e a referencia beta/HML e `main` e a referencia estavel. Consulte a [governanca de branches](../governanca/fluxo-git.md).
+
+`LEGISLAGD_COMPONENT_BRANCH` e diferente: seleciona a branch a clonar nos repositorios dos modulos. Ela nao troca a branch do repositorio LegislaGD. No estado atual, nenhum dos forks configurados possui `community` ou `integration`: alguns mantem `dev`/`hml`/`main`, enquanto outros so possuem `main`. Por isso, nao substitua os seletores dos componentes por `community` ou `integration` antes da migracao e validacao de cada repositorio.
+
+### Inventario de migracao dos forks
+
+Branches verificadas em 2026-12-08. Nenhum dos forks abaixo possui atualmente
+`community` ou `integration`; a coluna final registra o proximo passo, nao uma
+alteracao ja executada.
+
+| Componente | Branches atuais | Estado a preservar/revisar | Proxima etapa |
+| --- | --- | --- | --- |
+| PortalModelo-SD | `dev`, `hml`, `main` | `hml` coincide com `main`; `dev` tem 1 commit adicional de documentacao | Revisar o commit de `dev`; migrar o conteudo aprovado para `community` e promover por PR a `integration` |
+| SAPL-SD | `dev`, `hml`, `main` | `hml` coincide com `main`; `dev` tem 16 commits adicionais, incluindo integracao LegislaGD e OIDC | Revisar e preservar os 16 commits em `community`; promover por PR a `integration` |
+| SIGI-SD | `dev`, `hml`, `main` | `dev` e `main` divergem a partir de `hml`: 12 commits exclusivos em `dev` e 4 em `main` | Reconciliar e revisar ambas as linhas antes de criar os novos canais |
+| Chatwoot-SD | `dev`, `hml`, `main` | `hml` coincide com `main`; `dev` tem 4 commits adicionais de integracao OIDC | Revisar e preservar os 4 commits em `community`; promover por PR a `integration` |
+| Plenario-Digital-Core | `main` | Somente a branch estavel existe | Criar `community` e `integration` a partir da baseline aprovada de `main`, com gates antes do uso |
+| e-Cidade-SD | `main` | Somente a branch estavel existe | Criar `community` e `integration` a partir da baseline aprovada de `main`, com gates antes do uso |
+
+O fluxo pretendido para cada componente, depois da migracao, e
+`community` (desenvolvimento/contribuicao) -> `integration` (HML) -> `main`
+(estavel). Nao mover ponteiros nem apagar `dev`/`hml` durante a transicao:
+revisar as diferencas, abrir os PRs necessarios, configurar e validar os gates e
+so entao atualizar os seletores deste repositorio. Os branches legados devem
+permanecer ate a nova linha ter sido validada.
+
+As regras de protecao de PortalModelo-SD e SAPL-SD nao puderam ser verificadas
+pela API disponivel, pois os repositorios sao privados. Confirmar essas regras
+com os mantenedores antes de preparar os respectivos PRs.
+
+O padrao local existente permanece `dev` para os componentes que usam a branch compartilhada:
 
 ```bash
 LEGISLAGD_ENV=development
@@ -90,15 +120,17 @@ LEGISLAGD_ENABLE_SIGI=1
 LEGISLAGD_ENABLE_ECIDADE=1
 ```
 
-Mapeamento recomendado:
+Situacao dos seletores de componentes:
 
-| Ambiente | Branch dos componentes |
+| Caso | Branch do componente |
 | --- | --- |
-| Desenvolvimento local | `dev` |
-| Homologacao | `hml` |
-| Principal/producao | `main` |
+| Desenvolvimento local | `dev` quando esse branch existir no fork; use override por modulo quando nao existir |
+| Homologacao | branch ou SHA validado individualmente para cada componente; nao presuma que `hml` equivale a `integration` |
+| Principal/producao | `main` quando esse branch existir no fork |
 
-Tambem e possivel fixar uma branch por modulo:
+O script de clonagem ainda converte `LEGISLAGD_ENV=homologation` para `hml` como compatibilidade com os forks legados. Esse comportamento nao significa que `hml` seja a branch de HML do repositorio LegislaGD. Antes de clonar ou implantar um modulo em HML, configure e valide sua referencia no proprio repositorio.
+
+Tambem e possivel fixar uma branch existente por modulo:
 
 ```bash
 SAPL_SD_BRANCH=dev
@@ -107,10 +139,11 @@ SIGI_SD_BRANCH=main
 CHATWOOT_SD_BRANCH=dev
 ```
 
-O `Chatwoot-SD` usa as branches padrao do ecossistema (`dev`, `hml`, `main`) e
-acompanha o upstream Chatwoot a partir da branch `develop`. Ele e clonado dentro
-do SIGI-SD, em `apps/chatwoot-sd`, porque o Chatwoot e parte da plataforma de
-atendimento/CiRM do SIGI.
+O fork `Chatwoot-SD` atualmente expoe `dev`, `hml` e `main` e acompanha o
+upstream Chatwoot a partir da branch `develop`. Esses nomes pertencem ao
+repositorio do componente e nao sao aliases do fluxo `community -> integration
+-> main` do LegislaGD. O Chatwoot e clonado dentro do SIGI-SD, em
+`apps/chatwoot-sd`, porque faz parte da plataforma de atendimento/CiRM do SIGI.
 
 Use `LEGISLAGD_ENABLE_PORTAL=0`, `LEGISLAGD_ENABLE_SAPL=0`, `LEGISLAGD_ENABLE_PLENARIO=0` ou `LEGISLAGD_ENABLE_SIGI=0` para retirar um modulo da subida principal. Os comandos individuais continuam disponiveis, por exemplo `make up sapl`.
 
@@ -130,7 +163,7 @@ Esse comando sobe:
 
 - Clonagem dos forks ausentes, conforme a branch configurada.
 - PostgreSQL central do LegislaGD.
-- Traefik central do LegislaGD.
+- NGINX central local do LegislaGD.
 - Keycloak usando banco e usuario proprios no PostgreSQL central, quando `LEGISLAGD_ENABLE_KEYCLOAK=1`.
 - PortalModelo-SD, quando `LEGISLAGD_ENABLE_PORTAL=1`.
 - SAPL-SD apontando para o PostgreSQL central, quando `LEGISLAGD_ENABLE_SAPL=1`.
@@ -225,7 +258,7 @@ make restart
 
 ## Modulos individuais
 
-Use os comandos individuais quando quiser trabalhar em apenas um modulo com o mesmo Traefik central:
+Use os comandos individuais quando quiser trabalhar em apenas um modulo com o mesmo NGINX local:
 
 ```bash
 make up portal
@@ -256,7 +289,6 @@ Enderecos principais:
 | Modulo | URL |
 | --- | --- |
 | LegislaGD central | `http://legislagd.localhost` |
-| Dashboard Traefik | `http://proxy.legislagd.localhost` |
 | Keycloak | `http://id.legislagd.localhost` |
 | PortalModelo-SD | `http://portal.legislagd.localhost` |
 | SAPL-SD | `http://sapl.legislagd.localhost` |
@@ -274,7 +306,7 @@ Os nomes `*.localhost` normalmente resolvem para a maquina local sem editar `hos
 
 ## Identidade e SSO local
 
-O Keycloak local e exposto pelo Traefik em:
+O Keycloak local e exposto pelo NGINX em:
 
 ```bash
 http://id.legislagd.localhost
@@ -407,12 +439,14 @@ scripts/test-wsl-stack.sh
 
 `make logs` exige um modulo porque acompanha logs em modo continuo.
 
-O script `scripts/test-wsl-stack.sh` deve ser executado dentro do WSL Ubuntu depois de `make up`; ele consulta as URLs via Traefik, lista containers PostgreSQL ativos e mostra as branches locais dos modulos. Para uma auditoria rapida de status, titulo e primeiro `h1` das telas principais, use `scripts/audit-ui-stack.sh`.
+O script `scripts/test-wsl-stack.sh` deve ser executado dentro do WSL Ubuntu depois de `make up`; ele consulta as URLs roteadas pelo NGINX, lista containers PostgreSQL ativos e mostra as branches locais dos modulos. Para uma auditoria rapida de status, titulo e primeiro `h1` das telas principais, use `scripts/audit-ui-stack.sh`.
 
-## Traefik central
+## NGINX local
 
-O compose `infrastructure/compose/docker-compose.proxy.yml` cria a rede Docker `legislagd`, sobe um Traefik unico para a plataforma e publica o painel operacional estatico em `http://legislagd.localhost`. O dashboard tecnico do Traefik fica separado em `http://proxy.legislagd.localhost`. Os overrides em `infrastructure/compose/overrides/` conectam os modulos a essa rede e adicionam labels de roteamento.
+O compose `infrastructure/compose/docker-compose.proxy.yml` cria a rede Docker `legislagd`, sobe um NGINX local e publica o painel operacional estatico em `http://legislagd.localhost`. O NGINX roteia pelos nomes de servico dos containers conectados a essa rede; os overrides em `infrastructure/compose/overrides/` conectam os modulos sem labels de proxy nem acesso ao socket Docker.
 
-O Traefik tambem recebe o alias Docker `id.legislagd.localhost` nessa rede. Isso permite que containers como o SAPL-SD acessem o issuer OIDC pelo mesmo host usado no navegador.
+O NGINX recebe o alias Docker `id.legislagd.localhost` nessa rede. Isso permite que containers como o SAPL-SD acessem o issuer OIDC pelo mesmo host usado no navegador. Apenas a porta HTTP do NGINX e publicada, vinculada ao loopback do host; o PostgreSQL tambem fica acessivel pelo host somente via loopback.
 
-Quando o LegislaGD sobe o SIGI-SD, o Traefik proprio do SIGI fica em profile `standalone` para evitar conflito na porta 80. Se for trabalhar dentro de `C:\LegislaGD\modules\SIGI-SD` sem o LegislaGD, os comandos originais do SIGI continuam disponiveis.
+Os componentes continuam em containers e projetos Compose separados. O NGINX e apenas o ponto de entrada local; ele nao agrega os processos em um container monolitico. O PostgreSQL permanece compartilhado no desenvolvimento local, com bancos e usuarios separados. A topologia de homologacao e diferente e nao e iniciada por estes comandos.
+
+Ferramentas administrativas do SIGI expostas por hosts `*.localhost` sao apenas para desenvolvimento local; nao copie essas rotas para homologacao ou producao. Quando o SIGI e iniciado pelo LegislaGD, seu proxy independente fica no profile `standalone`. Se for trabalhar dentro de `C:\LegislaGD\modules\SIGI-SD` sem o LegislaGD, os comandos originais do SIGI continuam disponiveis.

@@ -1,0 +1,128 @@
+# PROPOSTA DE HML - NAO EXECUTAR SEM FECHAR O TECHNICAL DECISION GATE
+# Escopo minimo: SIGI-SD, Redis, PostgreSQL dedicado e Keycloak opcional.
+# O proxy reverso da VPS deve terminar TLS e encaminhar para 127.0.0.1.
+# Segredos devem vir de arquivo de ambiente fora do Git ou de cofre equivalente.
+
+name: legislagd-hml-sigi
+
+services:
+  postgres-sigi:
+    image: pgvector/pgvector:pg16
+    container_name: legislagd-hml-sigi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SIGI_DB_NAME:-sigi_sd}
+      POSTGRES_USER: ${SIGI_DB_USER:-sigi}
+      POSTGRES_PASSWORD: ${SIGI_DB_PASSWORD:?defina SIGI_DB_PASSWORD fora do Git}
+    volumes:
+      - sigi_postgres_hml_data:/var/lib/postgresql/data
+    networks:
+      - hml
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  postgres-keycloak:
+    image: pgvector/pgvector:pg16
+    container_name: legislagd-hml-keycloak-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME:-keycloak}
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD fora do Git}
+    volumes:
+      - keycloak_postgres_hml_data:/var/lib/postgresql/data
+    networks:
+      - hml
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: legislagd-hml-sigi-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - sigi_redis_hml_data:/data
+    networks:
+      - hml
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    container_name: legislagd-hml-keycloak
+    restart: unless-stopped
+    command: ['start']
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres-keycloak
+      KC_DB_URL_PORT: '5432'
+      KC_DB_URL_DATABASE: ${KEYCLOAK_DB_NAME:-keycloak}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD fora do Git}
+      KC_HOSTNAME: ${KEYCLOAK_HOST:?defina o dominio real de HML do Keycloak}
+      KC_HOSTNAME_STRICT: 'true'
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      KC_METRICS_ENABLED: 'true'
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME:?defina o admin bootstrap fora do Git}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD:?defina a senha bootstrap fora do Git}
+    ports:
+      - '127.0.0.1:${KEYCLOAK_HTTP_PORT:-18081}:8080'
+    depends_on:
+      postgres-keycloak:
+        condition: service_healthy
+    networks:
+      - hml
+    healthcheck:
+      test: ['CMD-SHELL', "timeout 5 bash -c '</dev/tcp/127.0.0.1/9000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  symfony-admin:
+    build:
+      context: ../../modules/SIGI-SD/apps/backend-symfony
+    image: legislagd/sigi-symfony-admin:${SIGI_IMAGE_TAG:?defina a tag imutavel da imagem de HML}
+    container_name: legislagd-hml-sigi-admin
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: '0'
+      APP_SECRET: ${APP_SECRET:?defina APP_SECRET fora do Git}
+      DATABASE_URL: ${SIGI_DATABASE_URL:?defina SIGI_DATABASE_URL fora do Git}
+      REDIS_URL: redis://redis:6379
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      MESSENGER_FAILED_TRANSPORT_DSN: redis://redis:6379/failed
+      LOCK_DSN: redis://redis:6379
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      DEFAULT_URI: https://${SIGI_HOST:?defina o dominio real de HML do SIGI}
+    ports:
+      - '127.0.0.1:${SIGI_HTTP_PORT:-18080}:80'
+    depends_on:
+      postgres-sigi:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - hml
+
+networks:
+  hml:
+    name: legislagd-hml-sigi
+
+volumes:
+  sigi_postgres_hml_data:
+    name: legislagd-hml-sigi-postgres-data
+  keycloak_postgres_hml_data:
+    name: legislagd-hml-keycloak-postgres-data
+  sigi_redis_hml_data:
+    name: legislagd-hml-sigi-redis-data

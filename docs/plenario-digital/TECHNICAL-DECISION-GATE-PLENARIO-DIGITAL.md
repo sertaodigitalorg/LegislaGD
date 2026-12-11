@@ -16,7 +16,7 @@ votacao, voto, resultado, quorum e cargos exercidos na sessao.
 O estado tecnico real do LegislaGD ja aponta para um modelo multirrepositorio,
 local-first, nao SaaS obrigatorio e integrado por API. O Plenario Digital ja tem
 infraestrutura prevista como Core independente em `plenario-core`, banco proprio
-`plenario_core`, Traefik local, Keycloak Legislativo e SAPL Adapter.
+`plenario_core`, NGINX local, Keycloak Legislativo e SAPL Adapter.
 
 ## 2. Fontes consultadas
 
@@ -505,7 +505,7 @@ Estrategia:
 - testes de diagnostico: entregue, confirmado, timeout e falha;
 - testes de degradacao: SAPL off, Internet off, banco off, dispositivo off;
 - testes de seguranca: CSRF, XSS em mensagens, replay, spoofing de dispositivo;
-- testes end-to-end locais com SAPL-SD via Traefik.
+- testes end-to-end locais com SAPL-SD via NGINX.
 
 ## 24. Impactos externos
 

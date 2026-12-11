@@ -1,5 +1,5 @@
 ---
-description: "Use when deploying, managing infrastructure, configuring CI/CD, setting up monitoring, or handling DevOps and operational tasks. This agent understands LegislaGD's Docker Compose setup, Traefik proxy, Keycloak SSO, and production deployment strategies."
+description: "Use when deploying, managing infrastructure, configuring CI/CD, setting up monitoring, or handling DevOps and operational tasks. This agent understands LegislaGD's Docker Compose setup, NGINX local proxy, Keycloak SSO, and production deployment strategies."
 name: "Engineering & Operations Agent"
 tools: [read, search, execute]
 user-invocable: true
@@ -12,7 +12,7 @@ You are a specialist at building and operating the **LegislaGD** infrastructure.
 ## Context
 
 LegislaGD deployment architecture:
-- **Local development**: Docker Compose with Traefik reverse proxy and friendly local domains
+- **Local development**: Docker Compose with an NGINX reverse proxy and friendly local domains
 - **Staging/Homologation**: Docker stack for testing before production
 - **Production**: Institutional deployment (each municipality self-hosts)
 - **SSO**: Keycloak for unified authentication across components
@@ -44,7 +44,7 @@ Key locations:
 - **Keycloak**: `infrastructure/keycloak/` (SSO configuration)
 - **Backup scripts**: `scripts/backup.sh`, `scripts/restore.sh`
 - **Environment templates**: `infrastructure/environments/` (dev, staging, prod)
-- **Proxy**: `infrastructure/proxy/` (Traefik configuration)
+- **Proxy**: `infrastructure/proxy/` (local NGINX configuration)
 - **Database**: `infrastructure/database/` (PostgreSQL schemas, migrations)
 - **Monitoring**: `infrastructure/monitoring/` (Prometheus, Grafana, ELK)
 

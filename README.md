@@ -76,12 +76,12 @@ O roadmap técnico está versionado neste repositório. Roadmap funcional e prio
 
 Contribuicoes devem preservar licencas, creditos e rastreabilidade das origens. Mudancas em SAPL-SD, PortalModelo-SD e e-Cidade-SD devem considerar contribuicoes de volta aos mantenedores originais quando forem genericas.
 
-O fluxo publico de contribuicao e publicacao e `community` -> `integration` ->
-`main`, sempre por Pull Request rastreado. `integration` e o canal beta de
-homologacao; `main` permanece a referencia estavel e a branch padrao. As
-branches `dev` e `hml` continuam disponiveis para trabalho interno legado, sem
-serem o caminho de distribuicao publica. Consulte `CONTRIBUTING.md` e
-`docs/governanca/fluxo-git.md`.
+O fluxo publico de contribuicao e publicacao do repositorio LegislaGD e
+`community` -> `integration` -> `main`, sempre por Pull Request rastreado.
+`integration` e o canal beta de homologacao; `main` permanece a referencia
+estavel e a branch padrao. `dev` e `hml` sao referencias legadas do repositorio,
+nao fazem parte do fluxo publico novo e nao sao aliases para branches dos
+componentes. Consulte `CONTRIBUTING.md` e `docs/governanca/fluxo-git.md`.
 
 ## Seguranca
 
@@ -104,22 +104,32 @@ Esses scripts nao executam `reset`, nao alteram branches automaticamente e nao a
 
 ### Plataforma local integrada
 
-O LegislaGD sobe a plataforma central de desenvolvimento com Traefik e nomes locais amigaveis:
+O LegislaGD sobe a plataforma de desenvolvimento com NGINX como proxy local e nomes amigaveis:
 
 ```bash
 make up
 make urls
 ```
 
-A execucao padrao de `make up`, sem personalizacao no `.env`, usa `LEGISLAGD_ENV=development`, clona repositorios ausentes na branch configurada e sobe PortalModelo-SD, SAPL-SD, SIGI-SD e Plenario-Digital-Core. Esse e o fluxo local esperado para desenvolvimento.
+A execucao padrao de `make up`, sem personalizacao no `.env`, usa `LEGISLAGD_ENV=development`, clona repositorios ausentes na branch configurada e sobe os modulos habilitados. Cada modulo e cada dependencia continua em seu proprio container; `make up` apenas orquestra a subida. Para trabalhar em um modulo por vez, use `make up portal`, `make up sapl`, `make up sigi`, `make up plenario` ou `make up ecidade`.
 
-A plataforma integrada usa um unico PostgreSQL central do LegislaGD. SAPL-SD, Plenario-Digital-Core, SIGI-SD e Chatwoot usam bases e usuarios separados dentro desse mesmo container.
+A plataforma integrada usa um unico container PostgreSQL local com bases e usuarios separados por modulo. Essa conveniencia e exclusiva do desenvolvimento local e nao transforma os componentes em um unico servico; a separacao de bancos/containers em homologacao sera definida por Compose e implantacao proprios.
+
+O NGINX local faz somente o roteamento HTTP para os containers conectados a rede `legislagd`. O proxy escuta apenas em loopback, nao monta o socket Docker e nao substitui os limites de seguranca/configuracao do proxy gerenciado pelo iContainer.
 
 A autenticacao unificada usa Keycloak self-hosted como autoridade central de identidade do domínio Legislativo. Legislativo e Executivo permanecem domínios de identidade independentes.
 
 A subida principal inclui PortalModelo-SD, SAPL-SD, Plenario-Digital-Core, SIGI-SD e e-Cidade-SD por padrao. Cada modulo pode ser desabilitado no `.env` com `LEGISLAGD_ENABLE_PORTAL=0`, `LEGISLAGD_ENABLE_SAPL=0`, `LEGISLAGD_ENABLE_PLENARIO=0`, `LEGISLAGD_ENABLE_SIGI=0` ou `LEGISLAGD_ENABLE_ECIDADE=0`.
 
-Quando um modulo ainda nao existe no workspace, o LegislaGD clona automaticamente o fork configurado no `.env` na branch definida: `dev` para desenvolvimento local, `hml` para homologacao ou `main` para base principal/producao. Repositorios locais ja existentes sao preservados.
+Quando um modulo ainda nao existe no workspace, o LegislaGD clona o fork
+configurado no `.env` usando `LEGISLAGD_COMPONENT_BRANCH` ou o override daquele
+modulo. Essa variavel seleciona uma branch do repositorio do componente, nao a
+branch do LegislaGD. Nenhum dos forks configurados possui atualmente
+`community` e `integration`; use somente referencias existentes e validadas e
+nao converta automaticamente `integration` em `hml`. Repositorios locais ja
+existentes sao preservados. Consulte o
+[inventario e plano de migracao dos forks](docs/implantacao/desenvolvimento-local.md#inventario-de-migracao-dos-forks)
+antes de alterar um seletor.
 
 Tambem e possivel subir ou derrubar um modulo isolado sem perder o proxy central:
 

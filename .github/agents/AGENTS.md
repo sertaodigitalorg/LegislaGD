@@ -72,7 +72,7 @@ Qual é o processo para fazer patch security no SAPL-SD?
 ### 3. Engineering & Operations Agent
 **Para**: Deployment, CI/CD, infraestrutura, backup, monitoramento, segurança
 
-- Gerencia Docker Compose, Traefik, Keycloak
+- Gerencia Docker Compose, NGINX local, Keycloak
 - Configura pipelines de deployment (GitHub Actions)
 - Implanta backups e restore procedures
 - Monitora saúde da plataforma
